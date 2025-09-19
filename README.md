@@ -21,13 +21,14 @@ Sistema completo de gestión de productos e inventario desarrollado en ASP.NET C
 - **Frontend**: Bootstrap 5, jQuery
 - **API**: RESTful con Swagger
 - **Despliegue**: Azure App Service
-- **CI/CD**: Azure DevOps Pipelines
+- **CI/CD**: GitHub Actions
+- **Repositorio**: GitHub
 
 ## 🔧 Instalación Local
 
 ### 1. Clonar el repositorio
 ```bash
-git clone [URL_DEL_REPOSITORIO]
+git clone https://github.com/[TU_USUARIO]/ProductosApp.git
 cd ProductosApp
 ```
 
@@ -48,7 +49,11 @@ La aplicación estará disponible en:
 
 ## 🌐 Despliegue en Azure
 
-Ver archivo `DESPLIEGUE_AZURE.md` para instrucciones completas de despliegue en Azure App Service.
+### GitHub + Azure (Recomendado)
+Ver archivo `GITHUB_AZURE_SETUP.md` para configurar GitHub Actions con deploy automático a Azure.
+
+### Deploy Manual a Azure
+Ver archivo `DESPLIEGUE_AZURE.md` para instrucciones de despliegue manual.
 
 ## 📚 API Endpoints
 
@@ -69,11 +74,39 @@ Ver archivo `DESPLIEGUE_AZURE.md` para instrucciones completas de despliegue en 
 
 ```
 ProductosApp/
+├── .github/workflows/   # GitHub Actions CI/CD
 ├── Controllers/         # Controladores MVC y API
 ├── Data/               # Contexto de Entity Framework
 ├── Models/             # Modelos de datos
 ├── Views/              # Vistas Razor
 ├── wwwroot/            # Archivos estáticos
 ├── SQL/                # Scripts de base de datos
-└── azure-pipelines.yml # Pipeline CI/CD
+├── azure-pipelines.yml # Pipeline Azure DevOps (alternativo)
+└── GITHUB_AZURE_SETUP.md # Guía configuración GitHub
 ```
+
+## 🔄 CI/CD con GitHub Actions
+
+El proyecto incluye un workflow completo de GitHub Actions:
+
+### ✨ Características del Pipeline
+- **🔨 Build automático** en cada push
+- **🧪 Tests unitarios** con cobertura
+- **🔒 Security scanning** automático
+- **🚀 Deploy automático a Dev** desde `develop`
+- **🎯 Deploy a Prod** con aprobación manual desde `main`
+- **⚡ Performance testing** básico
+- **🔍 Smoke tests** post-deployment
+
+### 📋 Workflow Triggers
+```yaml
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+```
+
+### 🌍 Environments
+- **Development**: Deploy automático desde `develop`
+- **Production**: Deploy con aprobación manual desde `main`

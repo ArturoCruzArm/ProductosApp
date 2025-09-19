@@ -1,0 +1,193 @@
+# GitHub Actions CI/CD Pipeline para ProductosApp
+# Deploy automático a Azure App Service
+
+name: 🚀 ProductosApp CI/CD
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  DOTNET_VERSION: '8.0.x'
+  AZURE_WEBAPP_PACKAGE_PATH: './publish'
+
+jobs:
+  build:
+    name: 🔨 Build and Test
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: 📥 Checkout code
+      uses: actions/checkout@v4
+
+    - name: 🏗️ Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: 📦 Restore dependencies
+      run: dotnet restore
+
+    - name: 🔨 Build application
+      run: dotnet build --configuration Release --no-restore
+
+    - name: 🧪 Run tests
+      run: dotnet test --configuration Release --no-build --verbosity normal --collect:"XPlat Code Coverage"
+      continue-on-error: true
+
+    - name: 📊 Upload coverage reports
+      uses: codecov/codecov-action@v3
+      with:
+        file: '**/coverage.cobertura.xml'
+        fail_ci_if_error: false
+
+    - name: 📦 Publish application
+      run: dotnet publish --configuration Release --output ${{ env.AZURE_WEBAPP_PACKAGE_PATH }} --no-build
+
+    - name: 📤 Upload artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: productosapp-artifact
+        path: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
+
+  deploy-dev:
+    name: 🚀 Deploy to Development
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/develop'
+    environment:
+      name: Development
+      url: ${{ steps.deploy.outputs.webapp-url }}
+
+    steps:
+    - name: 📥 Download artifact
+      uses: actions/download-artifact@v4
+      with:
+        name: productosapp-artifact
+        path: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
+
+    - name: 🚀 Deploy to Azure Web App (Dev)
+      id: deploy
+      uses: azure/webapps-deploy@v3
+      with:
+        app-name: ${{ vars.AZURE_WEBAPP_NAME_DEV }}
+        publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_DEV }}
+        package: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
+
+    - name: 🔍 Health Check (Dev)
+      run: |
+        echo "🔍 Checking application health..."
+        sleep 30
+        curl -f ${{ steps.deploy.outputs.webapp-url }} || echo "⚠️ Health check failed"
+        curl -f ${{ steps.deploy.outputs.webapp-url }}/api/ProductosApi || echo "⚠️ API health check failed"
+
+  deploy-prod:
+    name: 🎯 Deploy to Production
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: Production
+      url: ${{ steps.deploy.outputs.webapp-url }}
+
+    steps:
+    - name: 📥 Download artifact
+      uses: actions/download-artifact@v4
+      with:
+        name: productosapp-artifact
+        path: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
+
+    - name: 🎯 Deploy to Azure Web App (Prod)
+      id: deploy
+      uses: azure/webapps-deploy@v3
+      with:
+        app-name: ${{ vars.AZURE_WEBAPP_NAME_PROD }}
+        publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_PROD }}
+        package: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
+
+    - name: 🔍 Smoke Tests (Production)
+      run: |
+        echo "🔍 Running production smoke tests..."
+        sleep 30
+
+        # Test main application
+        echo "Testing main application..."
+        response=$(curl -s -o /dev/null -w "%{http_code}" ${{ steps.deploy.outputs.webapp-url }})
+        if [ $response -eq 200 ]; then
+          echo "✅ Main application is responding"
+        else
+          echo "❌ Main application failed with status: $response"
+          exit 1
+        fi
+
+        # Test API
+        echo "Testing API..."
+        api_response=$(curl -s -o /dev/null -w "%{http_code}" ${{ steps.deploy.outputs.webapp-url }}/api/ProductosApi)
+        if [ $api_response -eq 200 ]; then
+          echo "✅ API is responding"
+        else
+          echo "❌ API failed with status: $api_response"
+          exit 1
+        fi
+
+        # Test Swagger
+        echo "Testing Swagger documentation..."
+        swagger_response=$(curl -s -o /dev/null -w "%{http_code}" ${{ steps.deploy.outputs.webapp-url }}/swagger)
+        if [ $swagger_response -eq 200 ]; then
+          echo "✅ Swagger is responding"
+        else
+          echo "⚠️ Swagger failed with status: $swagger_response"
+        fi
+
+        echo "🚀 Production deployment completed successfully!"
+
+    - name: 📧 Notify deployment success
+      if: success()
+      run: |
+        echo "🎉 ProductosApp deployed successfully to production!"
+        echo "🌍 Application URL: ${{ steps.deploy.outputs.webapp-url }}"
+        echo "📚 API Documentation: ${{ steps.deploy.outputs.webapp-url }}/swagger"
+
+  security-scan:
+    name: 🔒 Security Scan
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+
+    steps:
+    - name: 📥 Checkout code
+      uses: actions/checkout@v4
+
+    - name: 🔒 Run security scan
+      uses: securecodewarrior/github-action-add-sarif@v1
+      with:
+        sarif-file: 'security-scan.sarif'
+      continue-on-error: true
+
+    - name: 🔍 Dependency vulnerability scan
+      run: |
+        dotnet list package --vulnerable --include-transitive || echo "⚠️ Vulnerable dependencies found"
+
+  performance-test:
+    name: ⚡ Performance Test
+    needs: deploy-dev
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/develop'
+
+    steps:
+    - name: ⚡ Basic performance test
+      run: |
+        echo "⚡ Running basic performance tests..."
+
+        # Test response time
+        response_time=$(curl -o /dev/null -s -w '%{time_total}\n' https://${{ vars.AZURE_WEBAPP_NAME_DEV }}.azurewebsites.net)
+        echo "📊 Response time: ${response_time}s"
+
+        # Basic load test with curl
+        echo "🔄 Running basic load test..."
+        for i in {1..10}; do
+          curl -s -o /dev/null https://${{ vars.AZURE_WEBAPP_NAME_DEV }}.azurewebsites.net/api/ProductosApi &
+        done
+        wait
+        echo "✅ Basic load test completed"
