@@ -2,134 +2,49 @@
 bin/
 obj/
 out/
-publish/
 
 # Visual Studio files
 .vs/
 *.user
 *.userosscache
 *.sln.docstates
-*.userprefs
 
 # IDE files
 .vscode/
 .idea/
 
-# Package files
-*.nupkg
-*.snupkg
-
 # Build results
 [Dd]ebug/
-[Dd]ebugPublic/
 [Rr]elease/
-[Rr]eleases/
 x64/
 x86/
-bld/
-[Bb]in/
-[Oo]bj/
-[Ll]og/
 
-# MSTest test Results
+# Test results
 [Tt]est[Rr]esult*/
-[Bb]uild[Ll]og.*
-
-# NUNIT
-*.VisualState.xml
 TestResult.xml
 
 # .NET Core
 project.lock.json
-project.fragment.lock.json
 artifacts/
 
-# ASP.NET Scaffolding
-ScaffoldingReadMe.txt
-
-# StyleCop
-StyleCopReport.xml
+# Package files
+*.nupkg
 
 # Files built by Visual Studio
-*_i.c
-*_p.c
-*_h.h
-*.ilk
-*.meta
-*.obj
-*.iobj
-*.pch
 *.pdb
-*.ipdb
-*.pgc
-*.pgd
-*.rsp
-*.sbr
-*.tlb
-*.tli
-*.tlh
-*.tmp
-*.tmp_proj
-*_wpftmp.csproj
 *.log
-*.vspscc
-*.vssscc
-.builds
-*.pidb
-*.svclog
-*.scc
-
-# Web workbench (sass)
-.sass-cache/
-
-# Node.js dependencies
-node_modules/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
 
 # Dependency directories
 wwwroot/lib/
 
 # Operating system files
 .DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
 Thumbs.db
-
-# Azure deployment files (keep the ZIP for manual deployment)
-# ProductosApp-Azure.zip
 
 # Application secrets
 appsettings.Development.json
 appsettings.local.json
 
-# Logs
-logs
-*.log
-
-# Runtime data
-pids
-*.pid
-*.seed
-*.pid.lock
-
-# Coverage directory used by tools like istanbul
-coverage
-
-# Azure Functions artifacts
-bin
-obj
-appsettings.json
-local.settings.json
-
 # SQL Server files
 *.mdf
 *.ldf
-*.ndf
-
-# Entity Framework migrations (uncomment if using EF migrations)
-# Migrations/

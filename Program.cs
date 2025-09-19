@@ -38,17 +38,15 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
-
-// Enable Swagger in all environments for Azure
-app.UseSwagger();
-app.UseSwaggerUI(c =>
+else
 {
-    c.SwaggerEndpoint("/swagger/v1/swagger.json", "ProductosApp API V1");
-    if (!app.Environment.IsDevelopment())
+    // Enable Swagger only in development
+    app.UseSwagger();
+    app.UseSwaggerUI(c =>
     {
-        c.RoutePrefix = "swagger";
-    }
-});
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "ProductosApp API V1");
+    });
+}
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
