@@ -1,0 +1,181 @@
+@model ProductosApp.Models.Producto
+
+@{
+    ViewData["Title"] = "Detalles del Producto";
+}
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-eye"></i> @ViewData["Title"]</h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <dl class="row">
+                            <dt class="col-sm-4">Nombre:</dt>
+                            <dd class="col-sm-8">@Model.Nombre</dd>
+
+                            <dt class="col-sm-4">Categoría:</dt>
+                            <dd class="col-sm-8">
+                                <span class="badge bg-primary">@Model.Categoria?.Nombre</span>
+                            </dd>
+
+                            <dt class="col-sm-4">Precio:</dt>
+                            <dd class="col-sm-8">
+                                <span class="h5 text-success">$@Model.Precio.ToString("N2")</span>
+                            </dd>
+
+                            <dt class="col-sm-4">Stock:</dt>
+                            <dd class="col-sm-8">
+                                @if (Model.Stock <= 5)
+                                {
+                                    <span class="badge bg-danger">@Model.Stock unidades</span>
+                                    <small class="text-danger d-block">Stock bajo</small>
+                                }
+                                else if (Model.Stock <= 10)
+                                {
+                                    <span class="badge bg-warning">@Model.Stock unidades</span>
+                                    <small class="text-warning d-block">Stock moderado</small>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success">@Model.Stock unidades</span>
+                                    <small class="text-success d-block">Stock suficiente</small>
+                                }
+                            </dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <dl class="row">
+                            <dt class="col-sm-5">Fecha Creación:</dt>
+                            <dd class="col-sm-7">@Model.FechaCreacion.ToString("dd/MM/yyyy HH:mm")</dd>
+
+                            <dt class="col-sm-5">Estado:</dt>
+                            <dd class="col-sm-7">
+                                @if (Model.Activo)
+                                {
+                                    <span class="badge bg-success">Activo</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Inactivo</span>
+                                }
+                            </dd>
+
+                            <dt class="col-sm-5">Valor Total:</dt>
+                            <dd class="col-sm-7">
+                                <strong class="text-info">$@((Model.Precio * Model.Stock).ToString("N2"))</strong>
+                            </dd>
+
+                            <dt class="col-sm-5">ID:</dt>
+                            <dd class="col-sm-7">
+                                <code>@Model.Id</code>
+                            </dd>
+                        </dl>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(Model.Descripcion))
+                {
+                    <hr>
+                    <div>
+                        <dt>Descripción:</dt>
+                        <dd class="mt-2">
+                            <p class="text-muted">@Model.Descripcion</p>
+                        </dd>
+                    </div>
+                }
+
+                <hr>
+                <div class="d-flex gap-2">
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+                        <i class="fas fa-edit"></i> Editar
+                    </a>
+                    <a asp-action="Index" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Volver a la Lista
+                    </a>
+                    <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                        <i class="fas fa-trash"></i> Eliminar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="fas fa-chart-pie"></i> Estadísticas</h6>
+            </div>
+            <div class="card-body">
+                <div class="text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-box fa-3x text-primary"></i>
+                    </div>
+                    <h5>@Model.Nombre</h5>
+                    <p class="text-muted">@Model.Categoria?.Nombre</p>
+                </div>
+
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="border-end">
+                            <h4 class="text-success">$@Model.Precio.ToString("N0")</h4>
+                            <small class="text-muted">Precio</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <h4 class="text-info">@Model.Stock</h4>
+                        <small class="text-muted">Unidades</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (Model.Stock <= 5)
+        {
+            <div class="card mt-3 border-warning">
+                <div class="card-header bg-warning bg-opacity-10">
+                    <h6 class="mb-0"><i class="fas fa-exclamation-triangle"></i> Alerta de Stock</h6>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2">Este producto tiene stock bajo.</p>
+                    <small class="text-muted">Se recomienda reponer el inventario pronto.</small>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Modal de Confirmación de Eliminación -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteModalLabel">
+                    <i class="fas fa-exclamation-triangle text-warning"></i> Confirmar Eliminación
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>¿Está seguro que desea eliminar este producto?</p>
+                <div class="alert alert-warning">
+                    <strong>Producto:</strong> @Model.Nombre<br>
+                    <strong>Stock:</strong> @Model.Stock unidades<br>
+                    <strong>Valor:</strong> $@((Model.Precio * Model.Stock).ToString("N2"))
+                </div>
+                <p class="text-muted small">Esta acción no se puede deshacer.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> Cancelar
+                </button>
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash"></i> Eliminar
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,49 @@
+@model ProductosApp.Models.ErrorViewModel
+
+@{
+    ViewData["Title"] = "Error";
+}
+
+<div class="text-center">
+    <div class="error-container">
+        <h1 class="display-1 text-danger">
+            <i class="fas fa-exclamation-triangle"></i>
+        </h1>
+        <h2 class="display-4">¡Oops! Algo salió mal</h2>
+        <p class="lead">Ocurrió un error inesperado en el servidor.</p>
+
+        @if (Model?.ShowRequestId == true)
+        {
+            <div class="alert alert-warning mt-3">
+                <strong>ID de solicitud:</strong> <code>@Model.RequestId</code>
+            </div>
+        }
+
+        <div class="mt-4">
+            <a asp-area="" asp-controller="Home" asp-action="Index" class="btn btn-primary">
+                <i class="fas fa-home"></i> Ir al Inicio
+            </a>
+            <button onclick="history.back()" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Volver
+            </button>
+        </div>
+
+        <div class="mt-4">
+            <small class="text-muted">
+                Si el problema persiste, contacta al administrador del sistema.
+            </small>
+        </div>
+    </div>
+</div>
+
+<style>
+    .error-container {
+        padding: 2rem;
+        margin: 2rem auto;
+        max-width: 600px;
+    }
+    .display-1 {
+        font-size: 6rem;
+        opacity: 0.8;
+    }
+</style>

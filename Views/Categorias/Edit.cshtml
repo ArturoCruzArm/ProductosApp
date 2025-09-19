@@ -1,0 +1,103 @@
+@model ProductosApp.Models.Categoria
+
+@{
+    ViewData["Title"] = "Editar Categoría";
+}
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-edit"></i> @ViewData["Title"]</h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="Edit" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <input type="hidden" asp-for="Id" />
+
+                    <div class="mb-3">
+                        <label asp-for="Nombre" class="form-label">Nombre *</label>
+                        <input asp-for="Nombre" class="form-control" placeholder="Ingrese el nombre de la categoría" />
+                        <span asp-validation-for="Nombre" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Descripcion" class="form-label">Descripción</label>
+                        <textarea asp-for="Descripcion" class="form-control" rows="3" placeholder="Descripción opcional de la categoría"></textarea>
+                        <span asp-validation-for="Descripcion" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input asp-for="Activo" class="form-check-input" type="checkbox" />
+                            <label asp-for="Activo" class="form-check-label">
+                                Categoría activa
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Actualizar
+                        </button>
+                        <a asp-action="Index" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Cancelar
+                        </a>
+                        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-info">
+                            <i class="fas fa-eye"></i> Ver Detalles
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="fas fa-info-circle"></i> Información de la Categoría</h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <strong>ID:</strong> @Model.Id
+                </div>
+                <div class="mb-2">
+                    <strong>Productos Asociados:</strong><br>
+                    <span class="badge bg-info">@(Model.Productos?.Count(p => p.Activo) ?? 0) productos</span>
+                </div>
+                <hr>
+                <p class="card-text small">
+                    <strong>Nombre:</strong> Campo obligatorio que identifica la categoría.<br>
+                    <strong>Descripción:</strong> Campo opcional para detalles adicionales.<br>
+                    <strong>Activo:</strong> Solo las categorías activas aparecerán en el sistema.
+                </p>
+            </div>
+        </div>
+
+        @if (Model.Productos?.Any(p => p.Activo) == true)
+        {
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6><i class="fas fa-boxes"></i> Productos en esta Categoría</h6>
+                </div>
+                <div class="card-body">
+                    @foreach (var producto in Model.Productos.Where(p => p.Activo).Take(5))
+                    {
+                        <div class="d-flex justify-content-between align-items-center py-1">
+                            <small>@producto.Nombre</small>
+                            <span class="badge bg-secondary">@producto.Stock</span>
+                        </div>
+                    }
+                    @if (Model.Productos.Count(p => p.Activo) > 5)
+                    {
+                        <small class="text-muted">y @(Model.Productos.Count(p => p.Activo) - 5) más...</small>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    @await Html.PartialAsync("_ValidationScriptsPartial")
+}

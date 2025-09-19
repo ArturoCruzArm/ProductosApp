@@ -1,0 +1,202 @@
+# Azure DevOps Pipeline para ProductosApp
+# Pipeline CI/CD para despliegue automático en Azure App Service
+
+trigger:
+- main
+- develop
+
+pool:
+  vmImage: 'windows-latest'
+
+variables:
+  solution: '**/*.sln'
+  buildPlatform: 'Any CPU'
+  buildConfiguration: 'Release'
+  dotNetFramework: 'net8.0'
+  dotNetVersion: '8.0.x'
+  targetRuntime: 'win-x86'
+
+stages:
+- stage: Build
+  displayName: 'Build and Test'
+  jobs:
+  - job: Build
+    displayName: 'Build Application'
+    steps:
+
+    # Install .NET SDK
+    - task: UseDotNet@2
+      displayName: 'Use .NET $(dotNetVersion)'
+      inputs:
+        packageType: 'sdk'
+        version: '$(dotNetVersion)'
+
+    # Restore NuGet packages
+    - task: DotNetCoreCLI@2
+      displayName: 'Restore NuGet Packages'
+      inputs:
+        command: 'restore'
+        projects: '**/*.csproj'
+
+    # Build the application
+    - task: DotNetCoreCLI@2
+      displayName: 'Build Application'
+      inputs:
+        command: 'build'
+        projects: '**/*.csproj'
+        arguments: '--configuration $(buildConfiguration) --no-restore'
+
+    # Run unit tests (if exist)
+    - task: DotNetCoreCLI@2
+      displayName: 'Run Unit Tests'
+      inputs:
+        command: 'test'
+        projects: '**/*Tests.csproj'
+        arguments: '--configuration $(buildConfiguration) --no-build --verbosity normal --collect:"XPlat Code Coverage" --results-directory $(Agent.TempDirectory)'
+      continueOnError: true
+
+    # Publish test results
+    - task: PublishTestResults@2
+      displayName: 'Publish Test Results'
+      inputs:
+        testResultsFormat: 'VSTest'
+        testResultsFiles: '**/*.trx'
+        searchFolder: '$(Agent.TempDirectory)'
+      condition: succeededOrFailed()
+
+    # Publish code coverage results
+    - task: PublishCodeCoverageResults@1
+      displayName: 'Publish Code Coverage'
+      inputs:
+        codeCoverageTool: 'Cobertura'
+        summaryFileLocation: '$(Agent.TempDirectory)/**/coverage.cobertura.xml'
+      condition: succeededOrFailed()
+
+    # Publish the application
+    - task: DotNetCoreCLI@2
+      displayName: 'Publish Application'
+      inputs:
+        command: 'publish'
+        publishWebProjects: true
+        arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory) --no-build'
+        zipAfterPublish: true
+
+    # Publish build artifacts
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publish Build Artifacts'
+      inputs:
+        PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+        ArtifactName: 'ProductosApp'
+        publishLocation: 'Container'
+
+- stage: Deploy_Dev
+  displayName: 'Deploy to Development'
+  dependsOn: Build
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
+  jobs:
+  - deployment: DeployDev
+    displayName: 'Deploy to Dev Environment'
+    environment: 'ProductosApp-Dev'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          # Download build artifacts
+          - download: current
+            artifact: ProductosApp
+
+          # Deploy to Azure App Service (Development)
+          - task: AzureWebApp@1
+            displayName: 'Deploy to Azure App Service (Dev)'
+            inputs:
+              azureSubscription: '$(azureServiceConnection)'
+              appType: 'webApp'
+              appName: '$(appServiceNameDev)'
+              package: '$(Pipeline.Workspace)/ProductosApp/*.zip'
+              deploymentMethod: 'auto'
+
+          # Run post-deployment database migration script
+          - task: SqlAzureDacpacDeployment@1
+            displayName: 'Deploy Database Changes (Dev)'
+            inputs:
+              azureSubscription: '$(azureServiceConnection)'
+              AuthenticationType: 'server'
+              ServerName: '$(sqlServerNameDev)'
+              DatabaseName: 'ProductosAppDB'
+              SqlUsername: '$(sqlUsernameDev)'
+              SqlPassword: '$(sqlPasswordDev)'
+              deployType: 'SqlTask'
+              SqlFile: '$(Pipeline.Workspace)/ProductosApp/SQL/03_Azure_Setup.sql'
+            continueOnError: true
+
+- stage: Deploy_Prod
+  displayName: 'Deploy to Production'
+  dependsOn: Build
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+  jobs:
+  - deployment: DeployProd
+    displayName: 'Deploy to Production Environment'
+    environment: 'ProductosApp-Production'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          # Download build artifacts
+          - download: current
+            artifact: ProductosApp
+
+          # Deploy to Azure App Service (Production)
+          - task: AzureWebApp@1
+            displayName: 'Deploy to Azure App Service (Production)'
+            inputs:
+              azureSubscription: '$(azureServiceConnection)'
+              appType: 'webApp'
+              appName: '$(appServiceNameProd)'
+              package: '$(Pipeline.Workspace)/ProductosApp/*.zip'
+              deploymentMethod: 'auto'
+              appSettings: |
+                -ASPNETCORE_ENVIRONMENT Production
+                -DefaultConnection "$(connectionStringProd)"
+
+          # Run post-deployment database migration script
+          - task: SqlAzureDacpacDeployment@1
+            displayName: 'Deploy Database Changes (Production)'
+            inputs:
+              azureSubscription: '$(azureServiceConnection)'
+              AuthenticationType: 'server'
+              ServerName: '$(sqlServerNameProd)'
+              DatabaseName: 'ProductosAppDB'
+              SqlUsername: '$(sqlUsernameProd)'
+              SqlPassword: '$(sqlPasswordProd)'
+              deployType: 'SqlTask'
+              SqlFile: '$(Pipeline.Workspace)/ProductosApp/SQL/03_Azure_Setup.sql'
+            continueOnError: true
+
+          # Run smoke tests on production
+          - task: PowerShell@2
+            displayName: 'Run Smoke Tests'
+            inputs:
+              targetType: 'inline'
+              script: |
+                $appUrl = "https://$(appServiceNameProd).azurewebsites.net"
+                $apiUrl = "$appUrl/api/ProductosApi"
+
+                Write-Host "Testing application URL: $appUrl"
+                $response = Invoke-WebRequest -Uri $appUrl -Method GET -UseBasicParsing
+                if ($response.StatusCode -eq 200) {
+                    Write-Host "✅ Application is responding correctly"
+                } else {
+                    Write-Error "❌ Application is not responding. Status: $($response.StatusCode)"
+                    exit 1
+                }
+
+                Write-Host "Testing API URL: $apiUrl"
+                $apiResponse = Invoke-WebRequest -Uri $apiUrl -Method GET -UseBasicParsing
+                if ($apiResponse.StatusCode -eq 200) {
+                    Write-Host "✅ API is responding correctly"
+                } else {
+                    Write-Error "❌ API is not responding. Status: $($apiResponse.StatusCode)"
+                    exit 1
+                }
+
+                Write-Host "🚀 Deployment completed successfully!"
